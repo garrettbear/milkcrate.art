@@ -16,9 +16,10 @@ const MilkCrateViewer = ({ tintColor }) => {
       0.1,
       1000
     );
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.physicallyCorrectLights = true; // Optional for realistic lighting
+    renderer.setClearColor(0x000000, 0); // Make the background transparent
     mountRef.current.appendChild(renderer.domElement);
 
     // Add lighting
