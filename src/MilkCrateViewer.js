@@ -4,7 +4,7 @@ import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader";
 import { OrbitControls } from "three-stdlib";
 
-const MilkCrateViewer = ({ color }) => {
+const MilkCrateViewer = ({ tintColor }) => {
   const mountRef = useRef(null);
 
   useEffect(() => {
@@ -45,7 +45,7 @@ const MilkCrateViewer = ({ color }) => {
           if (child instanceof THREE.Mesh) {
             // Create a new glass-like material
             const glassMaterial = new THREE.MeshPhysicalMaterial({
-              color: 0xffc0cb, // Pink color in hexadecimal
+              color: tintColor, // Pink color in hexadecimal
               metalness: 0.1,
               roughness: 0.1,
               transmission: 0.9, // Slightly less than 1 for a bit of opacity
@@ -107,7 +107,7 @@ const MilkCrateViewer = ({ color }) => {
         currentMount.removeChild(renderer.domElement);
       }
     };
-  }, [color]);
+  }, [tintColor]);
 
   return <div ref={mountRef} className="my3DViewer" />;
 };

@@ -3,19 +3,30 @@ import MilkCrateViewer from "./MilkCrateViewer";
 import "./App.css";
 
 function App() {
-  const [color, setColor] = useState("#ff0000"); // Start with red
+  const [tintColor, setTintColor] = useState("#ffc0cb"); // Start with pink
+  const [selectedColor, setSelectedColor] = useState("#ffc0cb"); // Temporary color storage
+
+  const applyColorChange = () => {
+    setTintColor(selectedColor);
+  };
 
   return (
     <div>
-      <MilkCrateViewer color={color} />
+      <MilkCrateViewer tintColor={tintColor} />
       {/* Add UI elements to change color */}
-      <button
-        style={{ background: "white" }}
-        className="button-change"
-        onClick={() => setColor("#00ff00")}
-      >
-        Change to Green
-      </button>
+
+      {/* Choose tint color: */}
+      <div className="button-change">
+        <label>
+          Choose tint color:
+          <input
+            type="color"
+            value={selectedColor}
+            onChange={(e) => setSelectedColor(e.target.value)}
+          />
+        </label>
+        <button onClick={applyColorChange}>Apply Color</button>
+      </div>
     </div>
   );
 }
