@@ -3,8 +3,8 @@ import MilkCrateViewer from "./MilkCrateViewer";
 import "./App.css";
 
 function App() {
-  const [tintColor, setTintColor] = useState("#ffc0cb"); // Start with pink
-  const [selectedColor, setSelectedColor] = useState("#ffc0cb"); // Temporary color storage
+  const [tintColor, setTintColor] = useState("#ffffff"); // Start with clear glass
+  const [selectedColor, setSelectedColor] = useState("#ffffff"); // Temporary color storage
 
   const applyColorChange = () => {
     setTintColor(selectedColor);
