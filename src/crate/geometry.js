@@ -25,6 +25,7 @@ class GlassBuilder {
     this.radius = [];
     this.grain = []; // per-rod seed, distance along the rod
     this.rods = 0;
+    this.group = 0; // non-zero: the next rods belong to one fused shape
     this.index = [];
     this.segments = [];
   }
@@ -36,7 +37,7 @@ class GlassBuilder {
       const b = points[Math.min(i + 1, points.length - 1)];
       return b.clone().sub(a).normalize();
     });
-    const seed = (this.rods++ * 0.6180339) % 1;
+    const seed = this.group || 0.5 + ((this.rods++ * 0.6180339) % 0.5);
     let run = 0;
     let u = v3(0, 1, 0);
     if (Math.abs(tangents[0].y) > 0.9) u = v3(1, 0, 0);
@@ -80,7 +81,7 @@ class GlassBuilder {
         this.normal.push(...n);
         this.axis.push(0, 0, 0);
         this.radius.push(radius);
-        this.grain.push(0, 0);
+        this.grain.push(this.group, 0);
         if (i > 0 && s > 0) {
           const b = base + i * (sides + 1) + s;
           const t = b - sides - 1;
@@ -134,6 +135,7 @@ function buildSide(turn) {
   RAILS.forEach((y) => rod(-INNER, y, INNER, y, RAIL_R));
 
   // Lattice
+  b.group = 0.1;
   const top = RAILS[4];
   const bottom = RAILS[3];
   const cols = 5;
@@ -155,6 +157,7 @@ function buildSide(turn) {
   }
 
   // Uprights in the foot band and the collar
+  b.group = 0;
   for (let i = 1; i < 8; i++) {
     const x = -INNER + (i * INNER * 2) / 8;
     rod(x, RAILS[1], x, RAILS[2], LATTICE_R * 0.95);
@@ -165,19 +168,20 @@ function buildSide(turn) {
     [RAILS[5], RAILS[6], RAILS[7], RAILS[8]].forEach((y) => b.joint(at(x, y), RAIL_R * 1.2));
   });
 
-  // Handle: rounded ends set between the two collar rails, two rods deep
-  [CRATE.half + 0.011, CRATE.half - 0.014].forEach((z) => {
-    [-1, 1].forEach((side) => {
-      const pts = [];
-      for (let i = 0; i <= 18; i++) {
-        const a = -Math.PI / 2 + (i / 18) * Math.PI;
-        pts.push(
-          at(side * (HANDLE.x + Math.cos(a) * HANDLE.r), HANDLE.y + Math.sin(a) * HANDLE.r, z)
-        );
-      }
-      b.tube(pts, RAIL_R * 0.95);
-    });
+  // Handle: a rounded opening with a thick rim
+  const pts = [];
+  [1, -1].forEach((side) => {
+    for (let i = 0; i <= 18; i++) {
+      const a = -Math.PI / 2 + (i / 18) * Math.PI;
+      pts.push(
+        at(side * (HANDLE.x + Math.cos(a) * HANDLE.r), HANDLE.y + side * Math.sin(a) * HANDLE.r)
+      );
+    }
   });
+  pts.push(pts[0].clone());
+  b.group = 0.2;
+  b.tube(pts, RAIL_R * 1.1);
+  b.group = 0;
   return b;
 }
 
@@ -203,6 +207,7 @@ function buildCorner(turn) {
 
 function buildBase() {
   const b = new GlassBuilder();
+  b.group = 0.3;
   const n = 10;
   for (let i = 0; i <= n; i++) {
     const p = -INNER + (i * INNER * 2) / n;
