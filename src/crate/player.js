@@ -6,6 +6,7 @@
 // same unit the frames were rendered in.
 const PLATE = { left: 2.1, right: 1.3, up: 1.05, down: 2.15 };
 const FRAME = { left: 0.68, right: 1.5, up: 0.54, down: 0.72 };
+export const TURNS = false; // becomes true once every frame is in public/crate/f
 export const COUNT = 90;
 export const REST = 61; // the degree that also exists as a large, sharp still
 const KEEP = 26; // decoded frames held in memory
@@ -177,6 +178,7 @@ export function createPlayer(mount, { onChange }) {
     })
     .catch(() => {});
 
+  if (!TURNS) canvas.style.cursor = "default";
   mount.appendChild(canvas);
 
   return {
@@ -217,7 +219,9 @@ export function createPlayer(mount, { onChange }) {
       const n = wrap(angle);
       let image = null;
       let key = "";
-      if (settled && n === REST && sharp) {
+      if (!TURNS && !sharp) {
+        // only the still exists, and it has not arrived yet
+      } else if (settled && n === REST && sharp) {
         image = sharp;
         key = "sharp";
       } else {

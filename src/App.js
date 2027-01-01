@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import MilkCrateViewer from "./MilkCrateViewer";
 import Blueprint from "./blueprint/Blueprint";
+import { TURNS } from "./crate/player";
 import "./App.css";
 
 const TINTS = [
@@ -78,7 +79,7 @@ function Hero({ tint }) {
           Request a place on the waitlist&ensp;→
         </a>
       </div>
-      <p className="hero-hint">drag to rotate</p>
+      {TURNS && <p className="hero-hint">drag to rotate</p>}
     </header>
   );
 }

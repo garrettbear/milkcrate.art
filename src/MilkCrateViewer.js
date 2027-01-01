@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { createPlayer, COUNT, REST } from "./crate/player";
+import { createPlayer, COUNT, REST, TURNS } from "./crate/player";
 
 const PER_PIXEL = 0.38; // degrees turned per pixel dragged
 const TURN = 4.6; // seconds for the one quarter turn it makes on arrival
@@ -89,7 +89,7 @@ const MilkCrateViewer = ({ tintColor = "#ffffff" }) => {
       schedule();
     };
     const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
-    Object.entries(events).forEach(([type, fn]) => player.canvas.addEventListener(type, fn));
+    if (TURNS) Object.entries(events).forEach(([type, fn]) => player.canvas.addEventListener(type, fn));
 
     const visibility = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
@@ -109,7 +109,7 @@ const MilkCrateViewer = ({ tintColor = "#ffffff" }) => {
     // skip it, to spare their data; they fetch frames when the crate is touched.
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const thrifty = navigator.connection && navigator.connection.saveData;
-    if (!calm && !thrifty && window.innerWidth > 860) {
+    if (TURNS && !calm && !thrifty && window.innerWidth > 860) {
       const began = performance.now();
       player.still
         .then(() => player.prepare(nearest))
@@ -144,7 +144,7 @@ const MilkCrateViewer = ({ tintColor = "#ffffff" }) => {
       className={`crate-stage${failed ? " crate-stage-photo" : ""}`}
       style={failed ? { backgroundImage: FALLBACK } : undefined}
       role="img"
-      aria-label="A clear glass milk crate on a studio floor, late sun falling through tall windows. Drag to turn it."
+      aria-label={`A clear glass milk crate on a studio floor, late sun falling through tall windows.${TURNS ? " Drag to turn it." : ""}`}
     />
   );
 };
