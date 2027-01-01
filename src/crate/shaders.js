@@ -146,12 +146,13 @@ attribute vec3 axis;
 attribute float rodRadius;
 attribute vec2 grain;
 uniform float uMirrorPass;
-varying vec3 vWorld;
-varying vec3 vNormalW;
-varying vec3 vAxis;
-varying vec3 vObject;
-varying float vRadius;
-varying vec2 vGrain;
+// centroid: edge pixels must not be shaded from a point outside the rod
+centroid varying vec3 vWorld;
+centroid varying vec3 vNormalW;
+centroid varying vec3 vAxis;
+centroid varying vec3 vObject;
+centroid varying float vRadius;
+centroid varying vec2 vGrain;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz;
@@ -170,16 +171,18 @@ void main() {
 export const glassFragment = /* glsl */ `
 ${STUDIO}
 uniform sampler2D uBehind;
+uniform float uPixel;
 uniform float uMirrorPass;
 uniform float uReach;
 uniform vec3 uTint;
 uniform mat4 uViewProjection;
-varying vec3 vWorld;
-varying vec3 vNormalW;
-varying vec3 vAxis;
-varying vec3 vObject;
-varying float vRadius;
-varying vec2 vGrain;
+// centroid: edge pixels must not be shaded from a point outside the rod
+centroid varying vec3 vWorld;
+centroid varying vec3 vNormalW;
+centroid varying vec3 vAxis;
+centroid varying vec3 vObject;
+centroid varying float vRadius;
+centroid varying vec2 vGrain;
 
 const float IOR = 1.49;
 
@@ -248,19 +251,32 @@ void main() {
     vec3 across = cross(ax, v);
     across /= max(length(across), 1e-3);
     float s = dot(n, across);
-    float a = texture2D(uNoise, vec2(s * 0.19 + vGrain.x * 7.0, vGrain.y * 0.35 + vGrain.x * 3.0)).r;
-    float b = texture2D(uNoise, vec2(s * 0.34 - vGrain.x * 5.0, vGrain.y * 0.75 + vGrain.x)).g;
-    float streak = 0.03 + smoothstep(0.55, 0.64, a) * 0.60 + smoothstep(0.56, 0.64, b) * 0.44;
+    // Width of one pixel across the rod. Every edge below is at least that
+    // wide, otherwise the streaks blink on and off as the crate turns.
+    float px = length(vWorld - eye) * uPixel / vRadius;
+    float a = textureLod(uNoise, vec2(s * 0.19 + vGrain.x * 7.0, vGrain.y * 0.35 + vGrain.x * 3.0),
+      log2(max(px * 60.0, 1.0))).r;
+    float b = textureLod(uNoise, vec2(s * 0.34 - vGrain.x * 5.0, vGrain.y * 0.75 + vGrain.x),
+      log2(max(px * 110.0, 1.0))).g;
+    float k = min(px * 0.35, 0.16);
+    float streak = 0.03 + smoothstep(0.55 - k, 0.64 + k, a) * 0.72 + smoothstep(0.56 - k, 0.64 + k, b) * 0.52;
     float e = abs(s);
-    float band = smoothstep(0.66, 0.82, e) * (1.0 - 0.8 * smoothstep(0.86, 0.92, e) * (1.0 - smoothstep(0.94, 1.0, e)));
+    float q = min(px * 0.8, 0.3);
+    float band = smoothstep(0.66 - q, 0.82 + q, e)
+      * (1.0 - 0.8 * smoothstep(0.86 - q, 0.92, e) * (1.0 - smoothstep(0.94, 1.0, e)) * clamp(1.0 - px * 4.0, 0.0, 1.0));
     shade = 1.0 - (1.0 - streak) * (1.0 - band * mix(0.45, 1.05, b));
-    spark = smoothstep(0.66, 0.80, a * 0.4 + b * 0.6) * 0.8;
+    spark = smoothstep(0.66 - k, 0.80 + k, a * 0.4 + b * 0.6) * 0.8;
   } else {
     // Where rods are fused the glass puddles, and glitters
-    float a = texture2D(uNoise, n.xy * 0.13 + vObject.xy * 2.1 + vObject.z).r;
-    float b = texture2D(uNoise, n.yz * 0.17 - vObject.zy * 1.7 + vObject.x).g;
-    shade = 0.08 + smoothstep(0.50, 0.60, a) * 0.75;
-    spark = smoothstep(0.64, 0.76, b) * 1.5;
+    float px = length(vWorld - eye) * uPixel / vRadius;
+    float lod = log2(max(px * 40.0, 1.0)) + 1.0;
+    float k = min(0.03 + px * 0.3, 0.16);
+    float a = textureLod(uNoise, n.xy * 0.13 + vObject.xy * 2.1 + vObject.z, lod).r;
+    float b = textureLod(uNoise, n.yz * 0.17 - vObject.zy * 1.7 + vObject.x, lod).g;
+    shade = 0.08 + smoothstep(0.50 - k, 0.60 + k, a) * 0.75;
+    // A round glint facing the key light, a different strength on every joint
+    float facing = max(dot(n, normalize(vec3(-0.35, 0.62, 0.70))), 0.0);
+    spark = pow(facing, 26.0) * (0.5 + 1.6 * smoothstep(0.35, 0.65, b));
   }
   vec3 absorb = pow(uTint, vec3(0.10 + 0.48 * l1 / (2.0 * vRadius)));
   float through = (1.0 - f) * (1.0 - f);
@@ -277,7 +293,8 @@ void main() {
   }
 
   col += glint / (1.0 + 0.35 * glint);
-  gl_FragColor = vec4(col, 1.0);
+  // Anything past white only makes jagged edges once samples are averaged
+  gl_FragColor = vec4(min(col, vec3(1.5)), 1.0);
 }
 `;
 
@@ -349,7 +366,10 @@ vec3 film(vec3 x) {
   return clamp((x * (1.0 + x / 12.0)) / (1.0 + x * 0.42), 0.0, 1.0);
 }
 void main() {
-  vec3 c = textureLod(uImage, vUv, 0.0).rgb;
+  // The picture is drawn larger than the screen; average it down
+  vec2 o = 0.25 / uResolution;
+  vec3 c = 0.25 * (textureLod(uImage, vUv + o, 0.0).rgb + textureLod(uImage, vUv - o, 0.0).rgb
+    + textureLod(uImage, vUv + vec2(o.x, -o.y), 0.0).rgb + textureLod(uImage, vUv + vec2(-o.x, o.y), 0.0).rgb);
   vec3 halo = textureLod(uImage, vUv, 3.0).rgb * 0.6 + textureLod(uImage, vUv, 4.6).rgb * 0.4;
   c += max(halo - 0.85, 0.0) * 0.22;
   c = film(c);

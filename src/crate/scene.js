@@ -104,6 +104,7 @@ export function createCrateScene(mount) {
     uCausticArea: { value: CAUSTIC_AREA },
   };
   const resolution = { value: new THREE.Vector2() };
+  const screen = { value: new THREE.Vector2() };
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
   const scene = new THREE.Scene();
@@ -138,6 +139,7 @@ export function createCrateScene(mount) {
         uBehind: { value: behind },
         uReach: { value: reach },
         uMirrorPass: { value: mirrored },
+        uPixel: { value: 0.001 }, // size of one pixel at unit distance
       },
       vertexShader: glassVertex,
       fragmentShader: glassFragment,
@@ -184,7 +186,7 @@ export function createCrateScene(mount) {
   const grade = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
-      uniforms: { uImage: { value: finalView.texture }, uResolution: resolution },
+      uniforms: { uImage: { value: finalView.texture }, uResolution: screen },
       vertexShader: screenVertex,
       fragmentShader: gradeFragment,
       depthTest: false,
@@ -200,11 +202,14 @@ export function createCrateScene(mount) {
   const resize = () => {
     const w = Math.max(mount.clientWidth, 1);
     const h = Math.max(mount.clientHeight, 1);
-    const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (w * h)));
-    renderer.setPixelRatio(ratio * quality);
+    // Draw at up to twice the layout size even on ordinary screens: the rods
+    // are only a few pixels wide and shimmer without it.
+    const ratio = Math.min(2, Math.sqrt(MAX_PIXELS / (w * h))) * quality;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratio));
     renderer.setSize(w, h);
-    renderer.getDrawingBufferSize(resolution.value);
-    const { x, y } = resolution.value;
+    renderer.getDrawingBufferSize(screen.value);
+    const x = Math.ceil(w * ratio);
+    const y = Math.ceil(h * ratio);
     finalView.setSize(x, y);
     [roomView, farView].forEach((t) => t.setSize(Math.ceil(x * 0.6), Math.ceil(y * 0.6)));
     mirrorView.setSize(Math.ceil(x * 0.4), Math.ceil(y * 0.4));
@@ -217,6 +222,10 @@ export function createCrateScene(mount) {
     const centerY = wide ? 0.505 : 0.305;
     camera.aspect = w / h;
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan((h / cratePx) * 0.186));
+    const pixel = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / y;
+    nearGlass.uniforms.uPixel.value = pixel;
+    farGlass.uniforms.uPixel.value = pixel;
+    mirrorGlass.uniforms.uPixel.value = pixel / 0.4;
     camera.setViewOffset(w, h, (0.5 - centerX) * w, (0.5 - centerY) * h, w, h);
   };
 
@@ -284,10 +293,14 @@ export function createCrateScene(mount) {
     render,
     setTint: (hex) => shared.uTint.value.set(hex),
     lowerQuality: () => {
-      if (quality <= 0.5) return false;
+      if (quality <= 0.5) return;
       quality *= 0.8;
       resize();
-      return true;
+    },
+    raiseQuality: () => {
+      if (quality >= 1) return;
+      quality /= 0.8;
+      resize();
     },
     dispose: () => {
       [roomView, farView, mirrorView, finalView, causticView, noise, shadow].forEach((o) =>

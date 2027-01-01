@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createCrateScene } from "./crate/scene";
+import { createPacer } from "./crate/pace";
 
 const REST_ANGLE = 1.06;
 const SPIN = 0.1; // radians per second
@@ -32,20 +33,15 @@ const MilkCrateViewer = ({ tintColor = "#ffffff" }) => {
     let onScreen = true;
     let frame = 0;
     let last = 0;
-    let slow = 0;
+    const pace = createPacer();
 
     const tick = (now) => {
       frame = 0;
       const gap = now - last;
       const dt = Math.min(gap / 1000, 0.05);
-      // Step resolution down if the device cannot keep up
-      if (last && gap < 400) {
-        slow = gap > 30 ? slow + 1 : Math.max(slow - 1, 0);
-        if (slow > 40) {
-          scene.lowerQuality();
-          slow = 0;
-        }
-      }
+      const change = last ? pace(gap) : null;
+      if (change === "lower") scene.lowerQuality();
+      if (change === "restore") scene.raiseQuality();
       last = now;
       if (!drag) {
         velocity *= Math.exp(-dt * 2.6);
@@ -69,7 +65,7 @@ const MilkCrateViewer = ({ tintColor = "#ffffff" }) => {
     const move = (e) => {
       if (!drag) return;
       const dx = (e.clientX - drag.x) * 0.0075;
-      const dt = Math.max(e.timeStamp - drag.t, 1) / 1000;
+      const dt = Math.max(e.timeStamp - drag.t, 8) / 1000;
       view.angle += dx;
       velocity = Math.max(-4, Math.min(4, velocity * 0.6 + (dx / dt) * 0.4));
       if (e.pointerType === "mouse") {
@@ -78,7 +74,7 @@ const MilkCrateViewer = ({ tintColor = "#ffffff" }) => {
       drag = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     };
     const up = (e) => {
-      if (drag && e.timeStamp - drag.t > 120) velocity = 0;
+      if (e.type === "pointercancel" || (drag && e.timeStamp - drag.t > 120)) velocity = 0;
       drag = null;
     };
     scene.canvas.addEventListener("pointerdown", down);
@@ -93,8 +89,9 @@ const MilkCrateViewer = ({ tintColor = "#ffffff" }) => {
     });
     visibility.observe(mount);
     const sizes = new ResizeObserver(() => {
+      // Resizing wipes the canvas, so redraw before the browser paints
       scene.resize();
-      schedule();
+      scene.render(view);
     });
     sizes.observe(mount);
 
