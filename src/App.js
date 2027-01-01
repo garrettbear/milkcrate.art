@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import MilkCrateViewer from "./MilkCrateViewer";
+import Blueprint from "./blueprint/Blueprint";
 import "./App.css";
 
 const TINTS = [
@@ -97,14 +98,14 @@ function Manifesto() {
   );
 }
 
-function Room({ src, alt, roman, title, note, tone }) {
+function Room({ src, alt, width, height, roman, title, note, tone }) {
   return (
     <figure className={`room ${tone || ""}`}>
       <Reveal>
-        <img src={src} alt={alt} loading="lazy" />
+        <img src={src} alt={alt} width={width} height={height} loading="lazy" />
         <figcaption className="placard">
           <span className="placard-roman">ROOM {roman}</span>
-          <span className="placard-title">{title}</span>
+          <h2 className="placard-title">{title}</h2>
           <span className="placard-note">{note}</span>
         </figcaption>
       </Reveal>
@@ -126,7 +127,7 @@ function Specs() {
   return (
     <section className="specs">
       <Reveal className="specs-photo">
-        <img src="/photos/1.webp" alt="The clear milk crate, studio view" loading="lazy" />
+        <img src="/photos/1.webp" alt="Clear glass-like milk crate photographed in a grey studio" width="1254" height="1254" loading="lazy" />
         <p className="placard-note specs-caption">Object № 001, studio view. Unlit.</p>
       </Reveal>
       <Reveal className="specs-table" as="div">
@@ -180,7 +181,7 @@ function Interlude() {
   return (
     <section className="interlude">
       <Reveal>
-        <img src="/photos/4.webp" alt="Records held in the clear crate, afternoon light" loading="lazy" />
+        <img src="/photos/4.webp" alt="Two hands flipping through vinyl records in a clear milk crate, golden afternoon light" width="1254" height="1254" loading="lazy" />
       </Reveal>
       <Reveal as="p" className="interlude-copy">
         It holds your records.
@@ -195,9 +196,11 @@ function Interlude() {
 
 function Waitlist() {
   const [email, setEmail] = useState("");
-  const [state, setState] = useState(() =>
-    localStorage.getItem("mc_waitlist") ? "done" : "idle"
-  );
+  const [state, setState] = useState("idle");
+  // Read after mounting: the page is also rendered ahead of time, without a browser
+  useEffect(() => {
+    if (localStorage.getItem("mc_waitlist")) setState("done");
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -287,34 +290,43 @@ export default function App() {
   return (
     <div className="page">
       <Nav />
-      <Hero tint={tint} />
-      <Manifesto />
-      <Room
-        src="/photos/2.webp"
-        alt="A monumental glowing clear milk crate in a vaulted room, visitors seated on the floor"
-        roman="I"
-        title="“Pasteurized Light”"
-        note="Installation view. Optical resin, sodium light, silence. 2027."
-        tone="dark"
-      />
-      <Specs />
-      <Room
-        src="/photos/3.webp"
-        alt="A wall of stacked translucent crates in pastel tints, lit by warehouse windows"
-        roman="II"
-        title="“Thirty-five Crates, One Wall”"
-        note="The tints, stacked. Each pour catches the afternoon differently."
-      />
-      <Tints tint={tint} setTint={setTint} />
-      <Interlude />
-      <Room
-        src="/photos/5.webp"
-        alt="Rows of pastel translucent crates arranged on a gallery floor"
-        roman="III"
-        title="“Wave I, Awaiting Assignment”"
-        note="Thirty-six crates on the gallery floor. Every one is spoken for before it is poured."
-      />
-      <Waitlist />
+      <main>
+        <Hero tint={tint} />
+        <Manifesto />
+        <Room
+          src="/photos/2.webp"
+          width="1086"
+          height="1448"
+          alt="A monumental glowing clear milk crate in a vaulted room, visitors seated on the floor"
+          roman="I"
+          title="“Pasteurized Light”"
+          note="Installation view. Optical resin, sodium light, silence. 2027."
+          tone="dark"
+        />
+        <Blueprint />
+        <Specs />
+        <Room
+          src="/photos/3.webp"
+          width="1030"
+          height="1527"
+          alt="A wall of stacked translucent crates in pastel tints, lit by warehouse windows"
+          roman="II"
+          title="“Thirty-five Crates, One Wall”"
+          note="The tints, stacked. Each pour catches the afternoon differently."
+        />
+        <Tints tint={tint} setTint={setTint} />
+        <Interlude />
+        <Room
+          src="/photos/5.webp"
+          width="1085"
+          height="1450"
+          alt="Rows of pastel translucent crates arranged on a gallery floor"
+          roman="III"
+          title="“Wave I, Awaiting Assignment”"
+          note="Thirty-six crates on the gallery floor. Every one is spoken for before it is poured."
+        />
+        <Waitlist />
+      </main>
       <Footer />
     </div>
   );

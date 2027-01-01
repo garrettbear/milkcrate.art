@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a3016"/><stop offset="1" stop-color="#150d06"/></linearGradient>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#ffdca6"/><stop offset="1" stop-color="#f3ab56"/></linearGradient>
+<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9c4" stop-opacity=".34"/><stop offset="1" stop-color="#ffb765" stop-opacity=".1"/></linearGradient></defs>
+<rect width="64" height="64" rx="14" fill="url(#b)"/>
+<path d="M54.50 20.50L32.00 32.00L32.00 55.00L54.50 43.50Z" fill="url(#f)"/><path d="M9.50 20.50L32.00 32.00L32.00 55.00L9.50 43.50Z" fill="url(#f)" opacity=".7"/>
+<g fill="none" stroke="url(#g)" stroke-linecap="round" stroke-linejoin="round">
+<path d="M32.00 9.00L32.00 32.00M32.00 32.00L54.50 43.50M32.00 32.00L9.50 43.50" stroke-width="1" opacity=".4"/>
+<path d="M54.50 29.24L43.25 49.25M43.25 34.99L32.00 55.00M43.25 34.99L54.50 43.50M32.00 40.74L43.25 49.25M9.50 29.24L20.75 49.25M20.75 34.99L32.00 55.00M20.75 34.99L9.50 43.50M32.00 40.74L20.75 49.25" stroke-width="1.7" opacity="0.85"/>
+<path d="M54.50 29.24L32.00 40.74M9.50 29.24L32.00 40.74" stroke-width="1.50"/>
+<path d="M47.75 28.09L38.75 32.69M16.25 28.09L25.25 32.69" stroke-width="2.6"/>
+<path d="M32.00 9.00L54.50 20.50L32.00 32.00L9.50 20.50ZM32.00 32.00L32.00 55.00M54.50 20.50L54.50 43.50M9.50 20.50L9.50 43.50M54.50 43.50L32.00 55.00M9.50 43.50L32.00 55.00" stroke-width="2.50"/></g></svg>

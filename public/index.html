@@ -2,31 +2,78 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+    <title>The World's First Clear Milk Crate | MILKCRATE.ART</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f2efe9" />
     <meta
       name="description"
-      content="MILKCRATE.ART — The world's first clear milk crate. Object № 001. An edition released in waves. Acquisition is by waitlist only."
+      content="A milk crate you can see straight through. Object № 001 is a limited edition, released in waves and offered only by waitlist. Request your place."
     />
-    <meta property="og:title" content="MILKCRATE.ART — The world's first clear milk crate" />
+    <link rel="canonical" href="https://milkcrate-art.vercel.app/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#1d150e" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MILKCRATE.ART" />
+    <meta property="og:url" content="https://milkcrate-art.vercel.app/" />
+    <meta property="og:title" content="The world's first clear milk crate" />
     <meta
       property="og:description"
-      content="Object № 001. An edition released in waves. Acquisition is by waitlist only."
+      content="Object № 001. A limited edition, released in waves. By waitlist only."
     />
-    <meta property="og:image" content="%PUBLIC_URL%/photos/1.webp" />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
+    <meta property="og:image" content="https://milkcrate-art.vercel.app/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A clear glass milk crate in late sunlight" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+
+    <link rel="preload" as="fetch" href="%PUBLIC_URL%/crate/plate.webp" crossorigin />
+    <link rel="preload" as="fetch" href="%PUBLIC_URL%/crate/rest.webp" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Josefin+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <title>MILKCRATE.ART — The world's first clear milk crate</title>
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://milkcrate-art.vercel.app/#org",
+            "name": "MILKCRATE.ART",
+            "url": "https://milkcrate-art.vercel.app/",
+            "logo": "https://milkcrate-art.vercel.app/logo512.png"
+          },
+          {
+            "@type": "WebSite",
+            "url": "https://milkcrate-art.vercel.app/",
+            "name": "MILKCRATE.ART",
+            "publisher": { "@id": "https://milkcrate-art.vercel.app/#org" }
+          },
+          {
+            "@type": "Product",
+            "name": "Object № 001, The Clear Milk Crate",
+            "description": "A clear milk crate, made as a limited edition and released in waves by waitlist.",
+            "image": [
+              "https://milkcrate-art.vercel.app/share.jpg",
+              "https://milkcrate-art.vercel.app/photos/1.webp"
+            ],
+            "brand": { "@id": "https://milkcrate-art.vercel.app/#org" }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
-    <noscript>MILKCRATE.ART — The world's first clear milk crate. Enable JavaScript to view the object.</noscript>
     <div id="root"></div>
   </body>
 </html>
