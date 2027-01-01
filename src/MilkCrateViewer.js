@@ -1,226 +1,152 @@
-import React, { useRef, useEffect } from "react";
-import * as THREE from "three";
-import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader";
-import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader";
-import { OrbitControls } from "three-stdlib";
+import React, { useEffect, useRef, useState } from "react";
+import { createPlayer, COUNT, REST, TURNS } from "./crate/player";
 
-const MilkCrateViewer = ({ tintColor }) => {
+const PER_PIXEL = 0.38; // degrees turned per pixel dragged
+const TURN = 4.6; // seconds for the one quarter turn it makes on arrival
+
+// Shown when the browser cannot draw the crate, shaded so the headline reads
+const FALLBACK =
+  "linear-gradient(75deg, rgba(20, 14, 9, 0.92) 25%, rgba(20, 14, 9, 0.25) 75%), url(/share.jpg)";
+
+const MilkCrateViewer = ({ tintColor = "#ffffff" }) => {
   const mountRef = useRef(null);
-  const glassMaterialRef = useRef(null);
-  const tintRef = useRef(tintColor);
-  tintRef.current = tintColor;
+  const playerRef = useRef(null);
+  const drawRef = useRef(() => {});
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const mount = mountRef.current;
+    let frame = 0;
+    let schedule = () => {};
+    let player;
+    try {
+      player = createPlayer(mount, { onChange: () => schedule() });
+    } catch (error) {
+      console.warn(error);
+      setFailed(true);
+      return undefined;
+    }
+    playerRef.current = player;
 
-    // Scene setup
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xe3e1de); // Studio wall tone
+    let angle = REST;
+    let velocity = 0; // degrees per second
+    let heading = 0;
+    let drag = null;
+    let arrival = null;
+    let touched = false;
+    let onScreen = true;
+    let last = 0;
+    // Every frame, those closest to the resting angle first
+    const nearest = Array.from({ length: COUNT }, (_, i) => REST + (i % 2 ? 1 : -1) * Math.ceil(i / 2));
 
-    const camera = new THREE.PerspectiveCamera(
-      45,
-      mount.clientWidth / mount.clientHeight || 1,
-      0.1,
-      1000
-    );
+    const tick = (now) => {
+      frame = 0;
+      const dt = last ? Math.min((now - last) / 1000, 0.05) : 0;
+      last = now;
+      if (arrival) {
+        arrival.t = Math.min(1, arrival.t + dt / TURN);
+        angle = REST + COUNT * (0.5 - Math.cos(arrival.t * Math.PI) / 2);
+        heading = 1;
+        if (arrival.t === 1) arrival = null;
+      } else if (!drag && velocity) {
+        velocity *= Math.exp(-dt * 2.8);
+        angle += velocity * dt;
+        if (Math.abs(velocity) < 2) velocity = 0;
+      }
+      const moving = Boolean(arrival || drag || velocity);
+      const fading = player.render(angle, heading, !moving, dt);
+      if (arrival || velocity || fading) schedule();
+      else last = 0;
+    };
+    schedule = () => {
+      if (!frame && onScreen) frame = requestAnimationFrame(tick);
+    };
+    drawRef.current = schedule;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(mount.clientWidth, mount.clientHeight);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    mount.appendChild(renderer.domElement);
+    const down = (e) => {
+      drag = { x: e.clientX, t: e.timeStamp };
+      velocity = 0;
+      arrival = null;
+      if (!touched) {
+        touched = true;
+        player.prepare(nearest).catch(() => {});
+      }
+      player.canvas.setPointerCapture(e.pointerId);
+    };
+    const move = (e) => {
+      if (!drag) return;
+      const turn = (e.clientX - drag.x) * PER_PIXEL;
+      const dt = Math.max(e.timeStamp - drag.t, 8) / 1000;
+      angle += turn;
+      if (turn) heading = Math.sign(turn);
+      velocity = Math.max(-220, Math.min(220, velocity * 0.6 + (turn / dt) * 0.4));
+      drag = { x: e.clientX, t: e.timeStamp };
+      schedule();
+    };
+    const up = (e) => {
+      if (e.type === "pointercancel" || (drag && e.timeStamp - drag.t > 120)) velocity = 0;
+      drag = null;
+      schedule();
+    };
+    const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
+    if (TURNS) Object.entries(events).forEach(([type, fn]) => player.canvas.addEventListener(type, fn));
 
-    // Environment map for realistic glass reflections & refraction
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    pmremGenerator.compileEquirectangularShader();
-    const hdrLoader = new RGBELoader();
-    hdrLoader.load("/z/studio1.hdr", (texture) => {
-      const envMap = pmremGenerator.fromEquirectangular(texture).texture;
-      scene.environment = envMap;
-      texture.dispose();
-      pmremGenerator.dispose();
+    const visibility = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      last = 0;
+      schedule();
     });
+    visibility.observe(mount);
+    const sizes = new ResizeObserver(() => {
+      player.resize();
+      // Resizing wipes the canvas, so redraw before the browser paints
+      player.render(angle, 0, !(arrival || drag || velocity), 0);
+      schedule();
+    });
+    sizes.observe(mount);
 
-    // Studio lighting: soft key light + gentle fill
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    keyLight.position.set(6, 10, 6);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(2048, 2048);
-    keyLight.shadow.camera.near = 1;
-    keyLight.shadow.camera.far = 40;
-    keyLight.shadow.camera.left = -8;
-    keyLight.shadow.camera.right = 8;
-    keyLight.shadow.camera.top = 8;
-    keyLight.shadow.camera.bottom = -8;
-    keyLight.shadow.radius = 8;
-    keyLight.shadow.blurSamples = 16;
-    keyLight.shadow.bias = -0.0002;
-    scene.add(keyLight);
+    // Once the still is up, fetch every frame and make one quarter turn. Phones
+    // skip it, to spare their data; they fetch frames when the crate is touched.
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const thrifty = navigator.connection && navigator.connection.saveData;
+    if (TURNS && !calm && !thrifty && window.innerWidth > 860) {
+      const began = performance.now();
+      player.still
+        .then(() => player.prepare(nearest))
+        .then(() => {
+          const waited = performance.now() - began;
+          if (touched || !onScreen || window.scrollY > 80 || waited > 9000) return;
+          arrival = { t: 0 };
+          schedule();
+        })
+        .catch(() => {});
+    }
 
-    const fillLight = new THREE.DirectionalLight(0xffffff, 0.5);
-    fillLight.position.set(-6, 4, -4);
-    scene.add(fillLight);
-
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.35);
-    scene.add(ambientLight);
-
-    // Studio floor: polished concrete look
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(400, 400),
-      new THREE.MeshStandardMaterial({
-        color: 0x9fa0a2,
-        roughness: 0.3,
-        metalness: 0.15,
-        envMapIntensity: 0.7,
-      })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    // Soft shadow catcher layered just above the floor
-    const shadowCatcher = new THREE.Mesh(
-      new THREE.PlaneGeometry(400, 400),
-      new THREE.ShadowMaterial({ opacity: 0.35 })
-    );
-    shadowCatcher.rotation.x = -Math.PI / 2;
-    shadowCatcher.position.y = 0.01;
-    shadowCatcher.receiveShadow = true;
-    scene.add(shadowCatcher);
-
-    // Studio back wall
-    const wall = new THREE.Mesh(
-      new THREE.PlaneGeometry(400, 200),
-      new THREE.MeshStandardMaterial({
-        color: 0xe3e1de,
-        roughness: 0.95,
-        metalness: 0,
-      })
-    );
-    wall.position.set(0, 100, -40);
-    scene.add(wall);
-
-    // Adding OrbitControls for interactivity
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
-    controls.maxPolarAngle = Math.PI / 2 - 0.02; // Stay above the floor
-
-    // Load the model
-    const loader = new OBJLoader();
-    loader.load(
-      "/z/PlasticCrate3.obj",
-      (object) => {
-        object.scale.set(0.1, 0.1, 0.1);
-
-        // Center the crate and rest it on the floor
-        const box = new THREE.Box3().setFromObject(object);
-        const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
-        object.position.x -= center.x;
-        object.position.z -= center.z;
-        object.position.y -= box.min.y;
-        const maxDim = Math.max(size.x, size.y, size.z);
-
-        // Realistic clear glass material
-        const glassMaterial = new THREE.MeshPhysicalMaterial({
-          color: tintRef.current,
-          metalness: 0,
-          roughness: 0.03,
-          transmission: 1, // Fully transmissive like real glass
-          thickness: maxDim * 0.12, // Refraction depth through the ribs
-          ior: 1.5, // Index of refraction of glass
-          specularIntensity: 1,
-          clearcoat: 1,
-          clearcoatRoughness: 0.06,
-          envMapIntensity: 1.8,
-          side: THREE.DoubleSide, // Back faces add depth to the ribs
-
-          attenuationColor: new THREE.Color(tintRef.current),
-          attenuationDistance: maxDim * 2,
-        });
-        glassMaterialRef.current = glassMaterial;
-
-        object.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.material = glassMaterial;
-            child.castShadow = true;
-          }
-        });
-
-        scene.add(object);
-
-        // Scale the lighting rig and shadow frustum to the crate
-        keyLight.position.set(maxDim, maxDim * 1.6, maxDim);
-        keyLight.shadow.camera.far = maxDim * 6;
-        keyLight.shadow.camera.left = -maxDim * 1.5;
-        keyLight.shadow.camera.right = maxDim * 1.5;
-        keyLight.shadow.camera.top = maxDim * 1.5;
-        keyLight.shadow.camera.bottom = -maxDim * 1.5;
-        keyLight.shadow.camera.updateProjectionMatrix();
-
-        // Frame the crate like a product shot
-        camera.position.set(maxDim * 1.5, maxDim * 1.05, maxDim * 1.9);
-        controls.target.set(0, size.y * 0.45, 0);
-        controls.minDistance = maxDim * 0.8;
-        controls.maxDistance = maxDim * 6;
-        controls.update();
-      },
-      undefined,
-      (error) => {
-        console.log("An error happened", error);
-      }
-    );
-
-    // Fallback camera position until the model loads
-    camera.position.set(0, 5, 15);
-
-    // Handle window resize
-    const handleResize = () => {
-      const width = mount.clientWidth;
-      const height = mount.clientHeight;
-      renderer.setSize(width, height);
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-    };
-
-    window.addEventListener("resize", handleResize);
-
-    let frameId;
-    const animate = () => {
-      frameId = requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
-    };
-
-    animate();
-
-    // Cleanup
     return () => {
-      cancelAnimationFrame(frameId);
-      window.removeEventListener("resize", handleResize);
-      controls.dispose();
-      renderer.dispose();
-      if (mount.contains(renderer.domElement)) {
-        mount.removeChild(renderer.domElement);
-      }
+      cancelAnimationFrame(frame);
+      visibility.disconnect();
+      sizes.disconnect();
+      playerRef.current = null;
+      drawRef.current = () => {};
+      player.dispose();
     };
   }, []);
 
-  // Retint the glass without rebuilding the scene or reloading the model
   useEffect(() => {
-    const material = glassMaterialRef.current;
-    if (material) {
-      material.color.set(tintColor);
-      material.attenuationColor.set(tintColor);
-    }
+    if (!playerRef.current) return;
+    playerRef.current.setTint(tintColor);
+    drawRef.current();
   }, [tintColor]);
 
-  return <div ref={mountRef} className="my3DViewer" />;
+  return (
+    <div
+      ref={mountRef}
+      className={`crate-stage${failed ? " crate-stage-photo" : ""}`}
+      style={failed ? { backgroundImage: FALLBACK } : undefined}
+      role="img"
+      aria-label={`A clear glass milk crate on a studio floor, late sun falling through tall windows.${TURNS ? " Drag to turn it." : ""}`}
+    />
+  );
 };
 
 export default MilkCrateViewer;
