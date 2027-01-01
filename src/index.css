@@ -2,37 +2,19 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-    "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-    sans-serif;
+  background-color: #f2efe9;
+  color: #1c1916;
+  font-family: "Cormorant Garamond", "Times New Roman", serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #f1f1f1;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
-    monospace;
-}
-
-/* Style for your 3D viewer container */
-.my3DViewer {
-  width: 100vw;
-  height: 100vh;
-  position: relative;
-}
-
-/* Ensuring the canvas fills the container */
-.my3DViewer canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.button-change {
-  position: absolute;
-  top: 0;
-  left: 0;
+img {
+  max-width: 100%;
 }
