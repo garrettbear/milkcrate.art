@@ -441,6 +441,13 @@
   letter-spacing: 0.16em;
   line-height: 2;
 }
+.waitlist-error {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  color: #c98a6d;
+  margin-top: 1.2rem;
+}
 .waitlist-done span {
   opacity: 0.6;
   font-size: 0.7rem;

@@ -11,7 +11,12 @@ const TINTS = [
   { name: "Oat", hex: "#e2d3bd" },
 ];
 
-const WAITLIST_ENDPOINT = process.env.REACT_APP_WAITLIST_ENDPOINT || "";
+const SUPABASE_URL =
+  process.env.REACT_APP_SUPABASE_URL || "https://aqccbuzftzvqxvwbyaxu.supabase.co";
+// Publishable key — safe to expose; the table is insert-only under RLS.
+const SUPABASE_KEY =
+  process.env.REACT_APP_SUPABASE_PUBLISHABLE_KEY ||
+  "sb_publishable_mmVJiXk2cABx7TxTcOpJag_cSwMyCS9";
 
 // Reveal-on-scroll wrapper
 function Reveal({ children, className = "", as: Tag = "div" }) {
@@ -199,19 +204,24 @@ function Waitlist() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
     setState("sending");
     try {
-      if (WAITLIST_ENDPOINT) {
-        await fetch(WAITLIST_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ email, object: "№ 001", source: "milkcrate.art" }),
-        });
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/milkcrate_waitlist`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_KEY,
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({ email, object: "№ 001", source: "milkcrate.art" }),
+      });
+      // 201 = joined; 409 = already in the queue — both are a place held
+      if (res.ok || res.status === 409) {
+        localStorage.setItem("mc_waitlist", email);
+        setState("done");
+      } else {
+        setState("error");
       }
-      localStorage.setItem("mc_waitlist", email);
-      setState("done");
     } catch {
-      // The gesture is recorded even if the wire fails
-      localStorage.setItem("mc_waitlist", email);
-      setState("done");
+      setState("error");
     }
   };
 
@@ -248,6 +258,11 @@ function Waitlist() {
               {state === "sending" ? "…" : "Request a place"}
             </button>
           </form>
+        )}
+        {state === "error" && (
+          <p className="waitlist-error">
+            THE QUEUE DID NOT ANSWER. TRY ONCE MORE.
+          </p>
         )}
         <p className="waitlist-fine">
           No payment is taken. A place is not a promise. The wave decides.
