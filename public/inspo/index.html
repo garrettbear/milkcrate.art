@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+  <!-- Hidden inspiration board, not a private one. Nothing on the site links here and search
+       engines are told to skip it, but anyone with the address can open it.
+       To add a piece: put the image in this folder and copy a <figure>. -->
+  <head>
+    <meta charset="utf-8" />
+    <title>Inspo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow, noarchive, noimageindex" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap" />
+    <style>
+      body {
+        margin: 0;
+        padding: clamp(1.25rem, 4vw, 3.5rem);
+        background: #0b0b10;
+        color: #e9e9ee;
+        font: 1.3rem/1.35 VT323, ui-monospace, monospace;
+      }
+      h1, h2, p { margin: 0; font-weight: 400; }
+      h1 { font-size: 2.4rem; text-transform: uppercase; }
+      header { max-width: 36rem; margin-bottom: 3rem; }
+      header p, figcaption p { color: #a5a5b4; }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 3rem 2rem;
+        align-items: start;
+        max-width: 1300px;
+      }
+      figure { margin: 0; }
+      img { display: block; width: 100%; height: auto; }
+      figcaption { margin-top: 0.9rem; }
+      h2 { font-size: 1.5rem; text-transform: uppercase; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Inspo</h1>
+      <p>Beyond the crate. For a later update.</p>
+    </header>
+    <main>
+      <figure>
+        <img src="/inspo/end-of-part-1.webp" width="750" height="551" alt="Blue VHS title card reading END OF PART 1" />
+        <figcaption>
+          <h2>End of part 1</h2>
+          <p>Tape blue, white on-screen type, scan lines. Could close the crate chapter and open the next one.</p>
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="/inspo/caution-rebooting.webp" width="640" height="640" alt="Cyan video screen reading CAUTION REBOOTING WILL ERASE EVERYTHING IN MEMORY" />
+        <figcaption>
+          <h2>Caution: rebooting will erase everything in memory</h2>
+          <p>Cyan to green drift, colour bleeding off the letters, text running to the edges. Could be the moment the site changes over between drops.</p>
+        </figcaption>
+      </figure>
+    </main>
+  </body>
+</html>
