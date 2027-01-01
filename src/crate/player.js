@@ -6,7 +6,7 @@
 // same unit the frames were rendered in.
 const PLATE = { left: 2.1, right: 1.3, up: 1.05, down: 2.15 };
 const FRAME = { left: 0.68, right: 1.5, up: 0.54, down: 0.72 };
-export const TURNS = false; // becomes true once every frame is in public/crate/f
+export const TURNS = true; // false shows only the still, without dragging
 export const COUNT = 90;
 export const REST = 61; // the degree that also exists as a large, sharp still
 const KEEP = 26; // decoded frames held in memory
